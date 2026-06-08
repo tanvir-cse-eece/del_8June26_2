@@ -1,0 +1,48 @@
+seed: 20260608
+data_config: configs/data/real_rf_10pct.yaml
+run_root: runs
+run_name: realrf10_stemrf_l4
+batch_tune_file: artifacts/l4_batch_size.json
+data:
+  batch_size: 256
+  num_workers: 8
+  prefetch_factor: 4
+  persistent_workers: true
+  balance_classes: true
+model:
+  name: stemrf
+  width: 64
+  embedding_dim: 256
+  projection_dim: 128
+  dropout: 0.10
+  branch_mode: both
+  compile: true
+  compile_mode: reduce-overhead
+loss:
+  contrastive_weight: 0.20
+  temperature: 0.10
+optimizer:
+  base_lr: 0.001
+  reference_batch_size: 256
+  max_lr: 0.004
+  weight_decay: 0.0001
+  warmup_fraction: 0.05
+trainer:
+  accelerator: gpu
+  devices: 1
+  precision: bf16-mixed
+  max_epochs: 80
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  deterministic: false
+  benchmark: true
+  log_every_n_steps: 10
+  check_val_every_n_epoch: 1
+  early_stopping_patience: 12
+batch_tuner:
+  candidates: [64, 128, 256, 512, 768, 1024, 1536, 2048]
+  warmup_steps: 3
+  measure_steps: 8
+  max_memory_fraction: 0.94
+  safety_factor: 0.90
+

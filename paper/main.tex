@@ -1,0 +1,150 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{url}
+
+\title{RealRF-10: Data-Efficient Multi-Source Spectral--Temporal Learning
+for Communication-Signal Recognition from Real RF Captures}
+
+\author{\IEEEauthorblockN{Anonymous Authors}
+\IEEEauthorblockA{Blinded submission}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Deep models for radio-frequency (RF) signal analysis are commonly evaluated
+on synthetic waveforms or on a single collection domain, limiting evidence of
+real-world generalization. We introduce RealRF-10, a reproducible benchmark
+that uses deterministic 10\% subsets from three independently collected,
+public, real-signal sources covering WiFi/Bluetooth device fingerprinting,
+physical-layer authentication, and drone/protocol recognition. We propose a
+shared spectral--temporal encoder with source-specific heads and
+physics-consistent supervised contrastive regularization. On an NVIDIA L4,
+the proposed pipeline selects the physical batch size by measured memory and
+throughput and exports all metrics locally. Across three seeds, the proposed
+method changes mean source macro-F1 by \textbf{[RESULT]} percentage points
+relative to the strongest ablation while processing \textbf{[RESULT]} samples
+per second. These results \textbf{[COMPLETE AFTER L4 EXPERIMENTS]}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+RF fingerprinting, communication-signal recognition, deep learning,
+domain generalization, contrastive learning, real-world datasets
+\end{IEEEkeywords}
+
+\section{Introduction}
+RF fingerprinting and communication-signal recognition support device
+authentication, spectrum awareness, and resilient wireless systems. Recent
+work has improved cross-channel robustness \cite{tiras2025crossrf}, learned
+general RF embeddings \cite{henneke2025embeddings}, and explored
+interpretable multi-domain representations \cite{zhao2026shapelet}. However,
+comparisons remain difficult because datasets, label spaces, and collection
+conditions differ, while many pipelines rely on synthetic signals.
+
+This work asks whether a single efficient encoder can learn useful
+representations from a strict 10\% budget of multiple real RF sources. Our
+contributions are:
+\begin{enumerate}
+  \item a deterministic, auditable real-only 10\% benchmark;
+  \item a dual-branch spectral--temporal encoder with source-specific heads;
+  \item phase/time consistency and supervised contrastive regularization; and
+  \item a reproducible NVIDIA L4 training and open-metric export pipeline.
+\end{enumerate}
+
+\section{Related Work}
+ORACLE demonstrated deep RF fingerprinting from raw I/Q samples
+\cite{sankhe2019oracle}, while WiSig exposed receiver and temporal domain
+shift at scale \cite{hanna2022wisig}. WIDEFT broadened device and protocol
+coverage \cite{siddik2021wideft}. More recent work targets domain-invariant
+fingerprints \cite{tiras2025crossrf,johnson2024multifractal} and
+general-purpose embeddings \cite{henneke2025embeddings}. Our focus differs:
+we retain heterogeneous real sources and task labels, use source-specific
+heads, and evaluate a fixed low-data budget.
+
+\section{RealRF-10 Benchmark}
+Table~\ref{tab:data} summarizes the sources. Selection is deterministic and
+stored in machine-readable manifests. The synthetic training archive
+published alongside the FKIE evaluation data is explicitly excluded.
+
+\begin{table}[t]
+\caption{RealRF-10 data sources. Counts marked [RUN] are exported by the
+preparation manifests.}
+\label{tab:data}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Source & Task & Classes & 10\% examples \\
+\midrule
+WIDEFT & Device ID & 147 & [RUN] \\
+INRIA PLA & Device ID & 12 & [RUN] \\
+FKIE real captures & Protocol & 18 & [RUN] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+WIDEFT selection uses exactly 10 of 100 bursts per device. INRIA selection
+uses 10\% of non-overlapping windows per device recording and applies a
+temporal split. FKIE selection uses 10\% of SigMF bursts per protocol class.
+All inputs are converted to two-channel I/Q windows of 4096 samples.
+
+\section{Method}
+Let $x\in\mathbb{R}^{2\times L}$ denote an I/Q window. A time branch processes
+$x$ directly. A frequency branch processes the centered complex DFT
+$\mathcal{F}(x_I+jx_Q)$. Each branch uses depthwise residual 1-D convolutional
+blocks. A learned gate fuses pooled branch features into embedding $z$.
+
+Each source $s$ has an independent classifier $h_s(z)$ because device and
+protocol labels are not semantically interchangeable. Two views are produced
+using global phase rotation and bounded circular time shift. The objective is
+\begin{equation}
+\mathcal{L}=\mathcal{L}_{CE}+\lambda\mathcal{L}_{SupCon},
+\end{equation}
+where contrastive labels combine source identity and the source-local class.
+This prevents accidental positives across unrelated label spaces.
+
+\section{Experimental Setup}
+Training uses BF16 mixed precision, fused AdamW where supported, cosine decay,
+and a batch tuner that tests real forward/backward steps. The selected batch
+must remain below 94\% measured L4 memory; a 10\% safety factor is then
+applied. We report three fixed seeds. Primary metrics are per-source macro-F1
+and their unweighted mean. Accuracy, balanced accuracy, weighted F1,
+calibration error, throughput, memory, utilization, and power are secondary
+metrics.
+
+\section{Results}
+\begin{table}[t]
+\caption{Mean $\pm$ standard deviation across three seeds. Replace every
+placeholder with exported measurements.}
+\label{tab:results}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Method & WIDEFT & INRIA & FKIE & Mean \\
+\midrule
+Time-CNN & [R] & [R] & [R] & [R] \\
+No contrastive & [R] & [R] & [R] & [R] \\
+Frequency-only & [R] & [R] & [R] & [R] \\
+RealRF-10 & [R] & [R] & [R] & [R] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ablation.} [REPORT THE CONTRIBUTION OF EACH BRANCH AND LOSS.]
+
+\textbf{Efficiency.} The tuner selected batch size [R], reaching [R]\%
+average GPU utilization, [R] samples/s, and [R] GiB peak memory.
+
+\textbf{Limitations.} [DISCUSS INRIA SINGLE-RECORDING SPLITS, LICENSE
+HETEROGENEITY, AND WHETHER TRANSFER IMPROVEMENTS ARE CONSISTENT.]
+
+\section{Conclusion}
+We presented a reproducible real-only, multi-source RF benchmark and an
+efficient spectral--temporal learning pipeline. [REPLACE WITH A CONCLUSION
+SUPPORTED BY THE COMPLETED EXPERIMENTS.]
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
+
